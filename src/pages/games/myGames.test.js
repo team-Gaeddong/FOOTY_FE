@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { groupMyGames, loadErrorMessage, statusGuide } from './myGames.js'
+import {
+  groupMyGames,
+  joinedStatusGuide,
+  loadErrorMessage,
+  statusGuide,
+  withoutHostedGames,
+} from './myGames.js'
 
 function game(id, status, playDate) {
   return { id, title: `경기 ${id}`, playDate, location: '구장', maxPlayers: 12, teamCount: 2, status }
@@ -105,4 +111,41 @@ test('상태별 안내 문구는 시안대로다', () => {
   assert.equal(statusGuide('CONFIRMED'), '팀이 확정됐어요. 경기 후 종료해 주세요.')
   assert.equal(statusGuide('FINISHED'), '평가·MVP 결과를 보고 다음 경기를 열 수 있어요.')
   assert.equal(statusGuide('CANCELED'), '')
+})
+
+test('참가한 경기에서는 내가 만든 경기를 뺀다(role=joined는 내가 만든 경기도 준다)', () => {
+  const hosted = [game(1, 'RECRUITING', '2026-12-01T10:00:00'), game(2, 'FINISHED', '2026-11-01T10:00:00')]
+  const joined = [
+    game(1, 'RECRUITING', '2026-12-01T10:00:00'),
+    game(3, 'CONFIRMED', '2026-12-03T10:00:00'),
+    game(2, 'FINISHED', '2026-11-01T10:00:00'),
+    game(4, 'FINISHED', '2026-10-01T10:00:00'),
+  ]
+  assert.deepEqual(ids(withoutHostedGames(joined, hosted)), [3, 4])
+})
+
+test('내가 만든 경기가 없으면 참가한 경기를 그대로 둔다', () => {
+  const joined = [game(3, 'CONFIRMED', '2026-12-03T10:00:00')]
+  assert.deepEqual(ids(withoutHostedGames(joined, [])), [3])
+  assert.deepEqual(withoutHostedGames([], [game(1, 'RECRUITING', '2026-12-01T10:00:00')]), [])
+})
+
+test('참가한 경기도 같은 규칙으로 예정·종료로 나눈다', () => {
+  const hosted = [game(1, 'RECRUITING', '2026-12-01T10:00:00')]
+  const joined = [
+    game(1, 'RECRUITING', '2026-12-01T10:00:00'),
+    game(3, 'CONFIRMED', '2026-12-03T10:00:00'),
+    game(4, 'FINISHED', '2026-10-01T10:00:00'),
+    game(5, 'RECRUITING', '2026-12-02T10:00:00'),
+  ]
+  const { upcoming, finished } = groupMyGames(withoutHostedGames(joined, hosted))
+  assert.deepEqual(ids(upcoming), [5, 3])
+  assert.deepEqual(ids(finished), [4])
+})
+
+test('참가한 경기 안내 문구는 참가자 입장이다', () => {
+  assert.equal(joinedStatusGuide('RECRUITING'), '파티장이 선수를 모으는 중이에요.')
+  assert.equal(joinedStatusGuide('CONFIRMED'), '팀이 확정됐어요. 팀 탭에서 내 팀을 확인해요.')
+  assert.equal(joinedStatusGuide('FINISHED'), '평가·MVP 결과를 볼 수 있어요.')
+  assert.equal(joinedStatusGuide('CANCELED'), '')
 })
