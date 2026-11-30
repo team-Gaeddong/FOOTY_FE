@@ -69,6 +69,61 @@
   gap: var(--space-3);
 }
 
+/* "내가 만든 경기"·"참가한 경기" 탭. 경기 상세의 탭 바와 같은 밑줄 모양이다 */
+.tabs {
+  display: flex;
+  gap: 20px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
+
+.tab {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap-min);
+  padding: var(--space-1) 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--gray-500);
+  font: inherit;
+  font-size: var(--text-16);
+  line-height: var(--leading-16);
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--text-body);
+}
+
+.tab[aria-selected='true'] {
+  border-bottom-color: var(--brand-green);
+  color: var(--text-body);
+  font-weight: 700;
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--brand-green);
+  outline-offset: -2px;
+}
+
+.tabCount {
+  color: var(--text-faint);
+  font-size: var(--text-14);
+  line-height: var(--leading-14);
+  font-weight: 500;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
 .sectionHeader {
   display: flex;
   align-items: center;
@@ -194,6 +249,19 @@
 
   .header .create {
     display: inline-flex;
+  }
+
+  .tabs {
+    gap: var(--space-6);
+  }
+
+  .tab {
+    font-size: var(--text-18);
+    line-height: var(--leading-18);
+  }
+
+  .panel {
+    gap: var(--space-6);
   }
 
   .list {
