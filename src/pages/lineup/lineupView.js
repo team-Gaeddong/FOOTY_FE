@@ -1,5 +1,22 @@
+import { maskPlayerName } from '../gameDetail/gameDetail.js'
+
 // 팀 탭(시안 Lineup·DetailLineup)에서 쓰는 계산. LineupResponse(BE D-21·D-22)와 TacticResponse(BE D-23)를 화면 모양으로 바꾼다.
 // 화면에는 "라인업"이라는 말을 쓰지 않는다(코드의 lineup은 BE 이름 그대로다). 편성 방식(method)·버전도 화면에 보이지 않는다.
+
+// 참가하지 않은 회원에게 보일 때 선수 이름(닉네임)을 가린다(FD-23). 이름 말고는 그대로 두고 입력은 바꾸지 않는다.
+// teams는 LineupResponse.teams의 모양({ ..., members: { name, ... }[] }[])이다.
+export function maskTeamNames(teams) {
+  return teams.map((team) => ({
+    ...team,
+    members: team.members.map((member) => ({ ...member, name: maskPlayerName(member.name) })),
+  }))
+}
+
+// TacticResponse의 members 이름을 가린다. tactic이 없으면(배치를 못 받음) 그대로 null이다.
+export function maskTactic(tactic) {
+  if (!tactic) return tactic
+  return { ...tactic, members: tactic.members.map((member) => ({ ...member, name: maskPlayerName(member.name) })) }
+}
 
 // 라인업 전체의 선발·후보 수(후보는 isSubstitute)
 export function squadSummary(lineup) {

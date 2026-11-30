@@ -11,6 +11,7 @@ import { PositionChips } from '../../components/PositionChips.jsx'
 import { StateCard } from '../../components/StateCard.jsx'
 import { downloadBlob, renderTacticImage, tacticImageFileName, tacticImageLayout } from '../../components/tacticImage.js'
 import { GameHeader } from '../gameDetail/GameHeader.jsx'
+import { NAMES_HIDDEN_NOTE } from '../gameDetail/gameDetail.js'
 import { TeamBalance } from './TeamBalance.jsx'
 import { TeamColumn } from './TeamColumn.jsx'
 import { TeamConfirm } from './TeamConfirm.jsx'
@@ -83,6 +84,7 @@ export function GameLineupPage() {
           )}
         </TeamStatus>
         <ErrorMessage>{team.cancelError}</ErrorMessage>
+        {team.hideNames && <p className={styles.metaNote}>{NAMES_HIDDEN_NOTE}</p>}
         {view.stage === 'confirmed' ? <ConfirmedTeams game={game} team={team} /> : <DraftTeams game={game} team={team} />}
       </div>
     )

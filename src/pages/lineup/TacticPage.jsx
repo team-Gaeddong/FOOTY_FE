@@ -21,8 +21,9 @@ import {
   placementsFromMembers,
   toPlacementRequest,
 } from '../../components/tacticPlacements.js'
-import { parseGameId } from '../gameDetail/gameDetail.js'
+import { NAMES_HIDDEN_NOTE, canSeePlayerNames, parseGameId } from '../gameDetail/gameDetail.js'
 import { dateTimeLabel } from '../home/homeCalendar.js'
+import { maskTactic } from './lineupView.js'
 import { imageErrorMessage, loadErrorMessage, saveErrorOf } from './tacticMessages.js'
 import styles from './TacticPage.module.css'
 
@@ -79,6 +80,8 @@ export function TacticPage() {
   const isHost = gameResult?.key === gameId ? (gameResult.game ? gameResult.game.isHost === true : null) : undefined
   const locked = Boolean(saveError?.lock)
   const readOnly = locked || isHost === false
+  // 참가하지 않은 회원에게는 선수 이름(닉네임)을 가린다(FD-23). 경기 정보를 못 받았으면 안전한 쪽으로 가린다.
+  const hideNames = !canSeePlayerNames(game)
   const unsaved = dirty && !readOnly
   const currentImage = imageResult?.key === requestKey ? imageResult : null
   const savingImage = currentImage?.status === 'saving'
@@ -239,6 +242,7 @@ export function TacticPage() {
   let lead = '포메이션을 고르고 선수를 자리에 놓아요. 팀을 확정하기 전까지 바꿀 수 있어요.'
   if (isHost === false) lead = '파티장만 배치를 바꿀 수 있어요. 저장된 배치를 보여드려요.'
   else if (readOnly) lead = '저장된 배치를 보여드려요.'
+  if (hideNames) lead = `${lead} ${NAMES_HIDDEN_NOTE}`
 
   const teamTabs = multiTeam && (
     <section className={styles.card} aria-labelledby="tactic-team-title">
@@ -348,7 +352,7 @@ export function TacticPage() {
 
     body = (
       <TacticBoard
-        members={tactic.members}
+        members={hideNames ? maskTactic(tactic).members : tactic.members}
         formation={editing.formation}
         formationNames={formationNames}
         placements={editing.placements}

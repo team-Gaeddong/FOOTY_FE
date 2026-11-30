@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import {
   canDeleteGame,
   canOpenMemberTabs,
+  canSeePlayerNames,
   capacityNote,
   countUnratedPlayers,
   deleteErrorMessage,
@@ -13,6 +14,7 @@ import {
   gameStatusBadge,
   isGamePassed,
   lineupLocked,
+  maskPlayerName,
   nextTask,
   parseGameId,
   playerBadges,
@@ -227,4 +229,39 @@ test('평점이 없는 회원은 "평점 없음", 비회원 선수는 표시하�
   assert.deepEqual(playerRatingView({ memberId: 3, rating: null }, true), { value: null })
   assert.deepEqual(playerRatingView({ memberId: 3 }, true), { value: null })
   assert.equal(playerRatingView({ memberId: null, rating: null }, true), null)
+})
+
+test('선수 이름은 파티장과 참가자에게만 보인다', () => {
+  assert.equal(canSeePlayerNames({ isHost: true, isJoined: false }), true)
+  assert.equal(canSeePlayerNames({ isHost: false, isJoined: true }), true)
+  assert.equal(canSeePlayerNames({ isHost: false, isJoined: false }), false)
+})
+
+test('경기 정보를 모르거나 필드가 없으면 선수 이름을 가린다', () => {
+  assert.equal(canSeePlayerNames(null), false)
+  assert.equal(canSeePlayerNames(undefined), false)
+  assert.equal(canSeePlayerNames({}), false)
+  // 요약(GameSummaryResponse)에는 isHost·isJoined가 없다
+  assert.equal(canSeePlayerNames({ id: 1, hostId: 10 }), false)
+})
+
+test('이름은 첫 글자만 남기고 나머지를 *로 가린다', () => {
+  assert.equal(maskPlayerName('민수'), '민*')
+  assert.equal(maskPlayerName('홍길동'), '홍**')
+  assert.equal(maskPlayerName('김철수일이삼'), '김*****')
+  assert.equal(maskPlayerName('Tom'), 'T**')
+})
+
+test('이름 앞뒤 공백은 빼고 가리고, 한 글자·빈 값도 처리한다', () => {
+  assert.equal(maskPlayerName('  민수  '), '민*')
+  assert.equal(maskPlayerName('민'), '*')
+  assert.equal(maskPlayerName(''), '')
+  assert.equal(maskPlayerName('   '), '')
+  assert.equal(maskPlayerName(null), '')
+  assert.equal(maskPlayerName(undefined), '')
+})
+
+test('이모지처럼 두 칸을 차지하는 글자도 한 글자로 센다', () => {
+  assert.equal(maskPlayerName('⚽축구왕'), '⚽***')
+  assert.equal(maskPlayerName('😀a'), '😀*')
 })

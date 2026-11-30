@@ -11,7 +11,7 @@ import {
 import { getMyProfile } from '../../api/member.js'
 import { getTactic } from '../../api/tactics.js'
 import { useAuth } from '../../auth/useAuth.js'
-import { countUnratedPlayers } from '../gameDetail/gameDetail.js'
+import { canSeePlayerNames, countUnratedPlayers } from '../gameDetail/gameDetail.js'
 import {
   NO_MOVES,
   actionErrorMessage,
@@ -25,7 +25,7 @@ import {
   saveErrorOf,
   teamBalance,
 } from './lineupEdit.js'
-import { isNoLineup } from './lineupView.js'
+import { isNoLineup, maskTactic, maskTeamNames } from './lineupView.js'
 
 const LEAVE_CONFIRM = '저장하지 않은 팀 변경이 있어요. 저장하지 않고 나갈까요?'
 
@@ -75,6 +75,8 @@ export function useTeamTab({ game, onUpdated }) {
       : null
   const unrated = players ? countUnratedPlayers(players) : null
   const blocker = createBlocker({ playerCount: game.playerCount, unrated })
+  // 참가하지 않은 회원에게는 선수 이름(닉네임)을 가려서 내보낸다(FD-23). 계산은 실제 값으로 하고 화면에 나가는 값만 바꾼다.
+  const hideNames = !canSeePlayerNames(game)
 
   useEffect(() => {
     let active = true
@@ -252,12 +254,13 @@ export function useTeamTab({ game, onUpdated }) {
     // 불러오기: current가 null이면 불러오는 중, current.error가 있으면 실패
     current,
     retry: () => setRetryCount((count) => count + 1),
-    lineup,
-    tactics: loaded?.tactics ?? [],
+    lineup: lineup && hideNames ? { ...lineup, teams: maskTeamNames(lineup.teams) } : lineup,
+    tactics: hideNames ? (loaded?.tactics ?? []).map(maskTactic) : (loaded?.tactics ?? []),
+    hideNames,
     isHost,
     // 편집
     canEdit,
-    viewTeams,
+    viewTeams: hideNames ? maskTeamNames(viewTeams) : viewTeams,
     changeCount,
     emptyTeams,
     balance,

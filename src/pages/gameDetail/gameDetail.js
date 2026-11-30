@@ -233,6 +233,24 @@ export function canOpenMemberTabs(game) {
   return game.isHost || game.isJoined
 }
 
+// 선수 이름(닉네임)을 볼 수 있는 사람은 파티장과 참가자다. 참가하지 않은 회원에게는 이름을 가린다(FD-23).
+// 경기 정보를 아직 모르거나 못 받았으면(game이 없거나 isHost·isJoined가 없으면) 안전한 쪽으로 가린다.
+export function canSeePlayerNames(game) {
+  return game?.isHost === true || game?.isJoined === true
+}
+
+// 이름을 가린 화면에 한 줄로 알린다(개요의 참가 선수, 팀 탭, 전술 배치도).
+export const NAMES_HIDDEN_NOTE = '이 경기에 참가하지 않아서 선수 이름은 가려서 보여드려요.'
+
+// 첫 글자만 남기고 나머지는 *로 가린다(코드 포인트 기준이라 이모지도 한 글자다). 예) 민수 → 민*, 홍길동 → 홍**
+// 한 글자면 *, 비어 있거나 이름이 아니면 빈 문자열이다. 포지션·후보 같은 다른 정보는 건드리지 않는다.
+export function maskPlayerName(name) {
+  const chars = [...String(name ?? '').trim()]
+  if (chars.length === 0) return ''
+  if (chars.length === 1) return '*'
+  return chars[0] + '*'.repeat(chars.length - 1)
+}
+
 // 실력 매기기·팀 짜기·재경기 화면이 목록에서 받던 state와 같은 모양(GameSummaryResponse)
 export function toSummary(game) {
   return {

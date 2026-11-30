@@ -7,6 +7,8 @@ import {
   isNoLineup,
   lineupErrorMessage,
   lineupNote,
+  maskTactic,
+  maskTeamNames,
   squadNoteFromCounts,
   pitchMarkers,
   squadSummary,
@@ -126,4 +128,66 @@ test('선발·후보 안내는 후보가 없으면 "후보 없음", 인원 수�
   assert.equal(squadNoteFromCounts(22, 22), '선발 22명 · 후보 없음')
   assert.equal(squadNoteFromCounts(24, 22), '선발 22명 · 후보 2명')
   assert.equal(squadNoteFromCounts(10, 22), '선발 10명 · 후보 없음')
+})
+
+test('팀 구성의 선수 이름만 가리고 나머지는 그대로 둔다', () => {
+  const teams = [
+    {
+      teamId: 101,
+      name: 'A팀',
+      totalSkill: null,
+      members: [
+        { gamePlayerId: 1, name: '민수', skillLevel: null, position: 'GK', isSubstitute: false },
+        { gamePlayerId: 2, name: '홍길동', skillLevel: 7, position: 'FW', isSubstitute: true },
+      ],
+    },
+  ]
+  const masked = maskTeamNames(teams)
+  assert.deepEqual(
+    masked[0].members.map((member) => member.name),
+    ['민*', '홍**'],
+  )
+  assert.equal(masked[0].name, 'A팀')
+  assert.equal(masked[0].members[1].position, 'FW')
+  assert.equal(masked[0].members[1].isSubstitute, true)
+  assert.equal(masked[0].members[1].skillLevel, 7)
+})
+
+test('이름을 가려도 입력은 바꾸지 않는다', () => {
+  const teams = [{ teamId: 1, name: 'A팀', members: [{ gamePlayerId: 1, name: '민수' }] }]
+  const tactic = { teamId: 1, name: 'A팀', formation: '4-4-2', members: [{ gamePlayerId: 1, name: '민수', posX: 50, posY: 90 }] }
+  maskTeamNames(teams)
+  maskTactic(tactic)
+  assert.equal(teams[0].members[0].name, '민수')
+  assert.equal(tactic.members[0].name, '민수')
+})
+
+test('전술 배치의 선수 이름도 가리고 좌표·포메이션은 그대로 둔다', () => {
+  const tactic = {
+    teamId: 101,
+    name: 'A팀',
+    formation: '4-4-2',
+    members: [
+      { gamePlayerId: 1, name: '민수', position: 'GK', isSubstitute: false, posX: 50, posY: 90 },
+      { gamePlayerId: 2, name: '서준', position: 'MF', isSubstitute: true, posX: null, posY: null },
+    ],
+  }
+  const masked = maskTactic(tactic)
+  assert.deepEqual(
+    masked.members.map((member) => member.name),
+    ['민*', '서*'],
+  )
+  assert.equal(masked.formation, '4-4-2')
+  assert.equal(masked.members[0].posX, 50)
+  assert.equal(masked.members[1].posX, null)
+  // 배치도 마커의 이름도 가려진 이름을 쓴다
+  assert.deepEqual(
+    pitchMarkers(masked).map((marker) => marker.name),
+    ['민*'],
+  )
+})
+
+test('배치를 못 받았으면(null) 그대로 null이다', () => {
+  assert.equal(maskTactic(null), null)
+  assert.equal(maskTactic(undefined), undefined)
 })
