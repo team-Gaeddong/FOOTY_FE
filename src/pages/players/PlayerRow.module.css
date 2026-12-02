@@ -41,6 +41,19 @@
   overflow-wrap: anywhere;
 }
 
+.rating,
+.ratingEmpty {
+  color: var(--text-faint);
+  font-size: var(--text-12);
+  line-height: var(--leading-12);
+  font-weight: 500;
+}
+
+.rating strong {
+  color: var(--text-sub);
+  font-weight: 700;
+}
+
 .positionLine {
   display: flex;
   align-items: center;
