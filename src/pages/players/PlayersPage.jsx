@@ -22,7 +22,7 @@ import {
   saveButtonLabel,
   skillSaveError,
 } from './playersView.js'
-import { applySkillLevels, changedSkillLevels, countUnrated, effectiveSkill } from './skillLevels.js'
+import { applySkillLevels, changedSkillLevels, countUnrated, effectiveSkill, ratingFills } from './skillLevels.js'
 import styles from './PlayersPage.module.css'
 
 const LEAVE_CONFIRM = '저장하지 않은 변경이 있어요. 저장하지 않고 나갈까요?'
@@ -53,6 +53,8 @@ export function PlayersPage() {
   const values = drafts?.key === requestKey ? drafts.values : {}
   const changes = changedSkillLevels(players, values)
   const unrated = countUnrated(players, values)
+  const fills = ratingFills(players, values)
+  const fillCount = Object.keys(fills).length
   const draft = editing?.key === requestKey ? editing : null
   const editingPlayer = draft ? players.find((player) => player.id === draft.id) : null
   const currentOutcome = outcome?.key === requestKey ? outcome : null
@@ -111,6 +113,13 @@ export function PlayersPage() {
   function changeSkill(gamePlayerId, skillLevel) {
     if (skillLevel === null || skillLevel === undefined) return
     setDrafts({ key: requestKey, values: { ...values, [gamePlayerId]: skillLevel } })
+    if (!locked) setOutcome(null)
+  }
+
+  // 실력이 아직 없는 회원 선수에게 회원 평점(반올림)을 채운다. 화면에만 반영하고 저장은 파티장이 확인한 뒤 따로 한다.
+  function fillFromRatings() {
+    if (fillCount === 0) return
+    setDrafts({ key: requestKey, values: { ...values, ...fills } })
     if (!locked) setOutcome(null)
   }
 
@@ -292,7 +301,22 @@ export function PlayersPage() {
                 참가 선수
               </h2>
               <span className={styles.cardCount}>{`${players.length}명 · 참여 순`}</span>
+              {canEditScores && (
+                <Button
+                  variant="secondary"
+                  fit="auto"
+                  onClick={fillFromRatings}
+                  disabled={fillCount === 0 || savingScores}
+                >
+                  {fillCount > 0 ? `평점으로 채우기 · ${fillCount}명` : '평점으로 채우기'}
+                </Button>
+              )}
             </div>
+            {canEditScores && (
+              <p className={styles.hint}>
+                평점은 경기 후 평가의 평균이에요. 채우기는 아직 매기지 않은 회원에게만 반올림해서 넣고, 저장해야 반영돼요.
+              </p>
+            )}
             <ul className={styles.list}>
               {players.map((player) => (
                 <PlayerRow
