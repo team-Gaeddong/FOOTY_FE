@@ -74,7 +74,7 @@ export function useTeamTab({ game, onUpdated }) {
       ? (players.find((player) => player.memberId === loaded.memberId)?.id ?? null)
       : null
   const unrated = players ? countUnratedPlayers(players) : null
-  const blocker = createBlocker({ playerCount: game.playerCount, unrated })
+  const blocker = createBlocker({ playerCount: game.playerCount })
   // 참가하지 않은 회원에게는 선수 이름(닉네임)을 가려서 내보낸다(FD-23). 계산은 실제 값으로 하고 화면에 나가는 값만 바꾼다.
   const hideNames = !canSeePlayerNames(game)
 

@@ -62,7 +62,7 @@
 | `PATCH /games/{gameId}/players/ratings` | Bearer + 온보딩, 파티장·종료된 경기 | `UpdatePlayerRatingsRequest` | 204 | `GLOBAL_400_1`(빈 목록·형식), `GAME_400_1`(같은 선수 중복), `GAME_400_5`(1.0~10.0 밖·0.5 단위 아님), `GAME_400_6`(파티장 본인), `GAME_403_1`, `GAME_404_1`, `GAME_404_2`(이 경기 선수가 아님), `GAME_409_6`(종료 전 경기), 인증·온보딩 에러 | BE #93, D-41 |
 | `PATCH /games/{gameId}/players/skill-levels` | Bearer + 온보딩, 파티장 | `UpdateSkillLevelsRequest` | 204 | `GLOBAL_400_1`(빈 목록·1~10 밖), `GAME_400_1`(같은 선수 중복), `GAME_403_1`, `GAME_404_1`, `GAME_404_2`(이 경기 선수가 아님), 인증·온보딩 에러 | #19 |
 | `PUT /games/{gameId}/players/{gamePlayerId}/positions` | Bearer + 온보딩, 파티장 | `UpdatePlayerPositionsRequest` | 204 | `MEMBER_400_2`(1~4개·중복·빈 값), `GLOBAL_400_1`(없는 포지션 값), `GAME_403_1`, `GAME_404_1`, `GAME_404_2`(이 경기 선수가 아님), `GAME_409_1`(모집 중 아님), 인증·온보딩 에러 | #17 |
-| `POST /games/{gameId}/lineups` | Bearer + 온보딩, 파티장 | — | 201 `LineupResponse` | `GAME_403_1`, `GAME_404_1`, `LINEUP_409_1`(이미 있음), `LINEUP_409_2`(실력 미입력 선수), `LINEUP_409_3`(선수 2명 미만), 인증·온보딩 에러 | #40, #42 |
+| `POST /games/{gameId}/lineups` | Bearer + 온보딩, 파티장 | — | 201 `LineupResponse` | `GAME_403_1`, `GAME_404_1`, `LINEUP_409_1`(이미 있음), (실력 미입력 선수는 거부하지 않는다: 언랭크, `LINEUP_409_2`는 BE PR #99에서 삭제), `LINEUP_409_3`(선수 2명 미만), 인증·온보딩 에러 | #40, #42 |
 | `GET /games/{gameId}/lineups/latest` | Bearer + 온보딩 | — | 200 `LineupResponse` | `GAME_404_1`, `LINEUP_404_2`, 인증·온보딩 에러 | #49 |
 | `PATCH /games/{gameId}/lineups/confirm` | Bearer + 온보딩, 파티장 | — | 200 `LineupResponse` (`isConfirmed: true`) | `GAME_403_1`, `GAME_404_1`, `GAME_409_1`(모집 중인 경기 아님), `LINEUP_404_2`, 인증·온보딩 에러 | #48 |
 | `PATCH /games/{gameId}/lineups/confirm/cancel` | Bearer + 온보딩, 파티장 | — | 200 `LineupResponse` (`isConfirmed: false`) | `GAME_403_1`, `GAME_404_1`, `LINEUP_409_5`(팀 확정 경기가 아님: 모집 중·종료), `LINEUP_404_2`, 인증·온보딩 에러 | BE #92, D-40 |
@@ -215,27 +215,29 @@
 | `players` | `{ id, memberId, name, skillLevel, rating, isSubstitute, positions, joinedAt }[]` | 참여 순(`joinedAt`, `id` 오름차순). 선수가 없으면 빈 배열 |
 | `players[].id` | number | 경기 참가자 ID(`gamePlayerId`) |
 | `players[].memberId` | number \| null | 비회원 선수면 `null` |
-| `players[].skillLevel` | number \| null | **파티장이 조회할 때만** 값이 있다. 파티장이 아니거나 아직 매기지 않았으면 `null` |
+| `players[].skillLevel` | number \| null | **파티장이 조회할 때만** 값이 있다. 그 경기의 실력, 없으면 회원 실력, 둘 다 없으면 `null`(언랭크)이다(BE D-43, **BE PR #99 미병합**). 파티장이 아니면 항상 `null` |
 | `players[].rating` | number \| null | 그 선수의 회원 평점(`GET /members/me`의 `rating`과 같은 값, BE D-42). **파티장과 그 경기 참가자가 조회할 때만** 값이 있다. 그 밖의 회원, 비회원 선수, 평점이 아직 없는 회원, 탈퇴한 회원은 `null`. 경기별 평점은 넣지 않는다 |
 | `players[].positions` | string[] | 희망 포지션, 우선순위 순. 없으면 빈 배열 |
 
-`UpdatePlayerRatingsRequest` (`PATCH /games/{gameId}/players/ratings`, BE `723b378`, BE D-41)
+`UpdatePlayerRatingsRequest` (`PATCH /games/{gameId}/players/ratings`, BE `723b378`, BE D-41. **2026-12-02 BE PR #99(FOOTY_BE#98, D-43)로 변경 — 이 문서는 PR 브랜치 코드 기준이고 `develop`에 병합되기 전이다**)
 
 | 필드 | 타입 | 규칙 |
 |---|---|---|
-| `players` | `{ gamePlayerId, rating }[]` | 필수, 1개 이상. 보낸 선수만 바뀌고 다시 보내면 덮어쓴다. 같은 선수 중복은 `GAME_400_1` |
-| `rating` | number | 1.0~10.0, 0.5 단위(`GAME_400_5`) |
+| `players` | `{ gamePlayerId, skillLevel, rating? }[]` | 필수, 1개 이상. 보낸 선수만 바뀌고 다시 보내면 **실력과 평점을 모두 덮어쓴다**. 같은 선수 중복은 `GAME_400_1` |
+| `skillLevel` | number | **필수.** 정수 1~10(없거나 범위 밖이면 `GLOBAL_400_1`). 그 경기의 실력(`game_player.skill_level`)을 덮어쓰고, 그 회원의 회원 실력을 다시 계산한다 |
+| `rating` | number | **선택.** 1.0~10.0, 0.5 단위(`GAME_400_5`). **빼고 보내면 그 경기 평점을 지운다** |
 
 - 파티장만, **종료된(`FINISHED`) 경기**에서만 준다(`GAME_409_6`). 파티장 본인은 대상이 아니다(`GAME_400_6`). 비회원 선수에게도 줄 수 있다
 - 한 명이라도 잘못되면 아무것도 반영하지 않는다. 저장하면 그 회원들의 회원 평점(`member.rating`)을 바로 다시 계산한다
-- 경기 후 평점은 경기 전 **실력**(`skillLevel`, 팀 짜기용 1~10)과 다른 값이다
+- 경기 후 입력의 실력은 회원에게 쌓여 다음 경기의 팀 짜기에 쓰인다. 회원 실력은 종료된 경기에서 받은 경기별 실력의 평균(반올림)이고 1경기부터 값이 생긴다. 프로필(`GET /members/me`)에는 내리지 않는다(BE D-43)
 
-`ListPlayerRatingsResponse` (`GET /games/{gameId}/players/ratings`, BE `723b378`, BE D-41)
+`ListPlayerRatingsResponse` (`GET /games/{gameId}/players/ratings`, BE `723b378`, BE D-41, 2026-12-02 `skillLevel` 추가는 **BE PR #99 미병합**)
 
 | 필드 | 타입 | 설명 |
 |---|---|---|
 | `gameId` | number | |
-| `players` | `{ gamePlayerId, memberId, name, rating }[]` | 파티장 본인을 뺀 참가 선수, 참여 순. 포지션은 없다 |
+| `players` | `{ gamePlayerId, memberId, name, skillLevel, rating }[]` | 파티장 본인을 뺀 참가 선수, 참여 순. 포지션은 없다 |
+| `players[].skillLevel` | number \| null | 그 경기의 실력, 없으면 회원 실력, 둘 다 없으면 `null`(언랭크). 평가 화면을 미리 채울 수 있다 |
 | `players[].memberId` | number \| null | 비회원 선수면 `null` |
 | `players[].rating` | number \| null | 이 경기의 경기 후 평점. 아직 주지 않았으면 `null` |
 
@@ -375,7 +377,7 @@
 | `GAME_409_5` | 409 | 종료된 경기는 삭제할 수 없습니다. |
 | `GAME_409_6` | 409 | 종료된 경기에서만 평점을 줄 수 있습니다. |
 | `LINEUP_409_1` | 409 | 이미 팀을 짠 경기입니다. |
-| `LINEUP_409_2` | 409 | 실력 점수가 없는 선수가 있습니다. |
+| `LINEUP_409_2` | 409 | (삭제 예정: BE PR #99, D-43) 실력 점수가 없는 선수가 있습니다. |
 | `LINEUP_400_1` | 400 | 같은 선수를 중복해서 배치할 수 없습니다. |
 | `LINEUP_400_2` | 400 | 팀에 속하지 않은 선수는 배치할 수 없습니다. |
 | `LINEUP_400_3` | 400 | 요청한 팀이 현재 라인업의 팀과 다릅니다. |

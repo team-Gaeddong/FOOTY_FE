@@ -122,7 +122,7 @@ function TeamStart({ game, team }) {
         </>
       }
     >
-      파티장이 실력을 모두 입력하고 팀을 짜면 여기에 보여요.
+      파티장이 팀을 짜면 여기에 보여요.
     </StateCard>
   )
 }
@@ -137,11 +137,11 @@ function StartHint({ game, team }) {
       {team.blocker === 'few' && (
         <p className={styles.startHint}>참가한 선수가 2명 이상이어야 팀을 짤 수 있어요.</p>
       )}
-      {team.blocker === 'unrated' && (
+      {team.unrated > 0 && team.blocker === null && (
         <p className={styles.startHint}>
-          실력 점수가 없는 선수가 {team.unrated}명 있어요.{' '}
+          실력이 없는 선수 {team.unrated}명은 언랭크로 뒤쪽에 배정돼요.{' '}
           <Link className={styles.inlineLink} to={`/games/${game.id}/players`}>
-            선수 관리에서 실력 매기기
+            선수 관리에서 실력 입력
           </Link>
         </p>
       )}
@@ -163,12 +163,20 @@ function DraftTeams({ game, team }) {
     teams: team.lineup.teams.map(({ teamId, name }) => ({ teamId, name })),
   }
   const failure = team.outcome?.error
+  const unrankedCount = team.viewTeams
+    .flatMap((viewTeam) => viewTeam.members)
+    .filter((member) => typeof member.skillLevel !== 'number').length
   const emptyNames = team.emptyTeams.map((emptyTeam) => emptyTeam.name).join('·')
   const [first, second] = team.lineup.teams
 
   return (
     <>
       {team.balance && <TeamBalance teams={team.viewTeams} balance={team.balance} />}
+      {team.isHost && unrankedCount > 0 && (
+        <p className={styles.metaNote}>
+          실력이 없는 선수 {unrankedCount}명(언랭크)은 팀 실력 합계에서 빠져요.
+        </p>
+      )}
 
       {team.canEdit && team.unsaved && (
         <div className={styles.unsaved} role="status">
@@ -211,6 +219,7 @@ function DraftTeams({ game, team }) {
             team={viewTeam}
             otherTeams={team.lineup.teams.filter((other) => other.teamId !== viewTeam.teamId)}
             editable={team.canEdit}
+            showUnranked={team.isHost}
             moveDisabled={team.saving}
             onMove={team.onMove}
             myGamePlayerId={team.myGamePlayerId}
@@ -246,6 +255,7 @@ function ConfirmedTeams({ game, team }) {
             team={lineupTeam}
             tactic={team.tactics[index]}
             myGamePlayerId={team.myGamePlayerId}
+            isHost={team.isHost}
           />
         ))}
       </div>
@@ -313,7 +323,7 @@ function ConfirmedTools({ game, tactics }) {
   )
 }
 
-function TeamCard({ gameId, team, tactic, myGamePlayerId }) {
+function TeamCard({ gameId, team, tactic, myGamePlayerId, isHost }) {
   const rows = teamRows(team)
   const markers = pitchMarkers(tactic)
   const titleId = `team-${team.teamId}`
@@ -350,6 +360,7 @@ function TeamCard({ gameId, team, tactic, myGamePlayerId }) {
                   <span className={styles.skill}>{row.skillLevel}</span>
                 </div>
               )}
+              {isHost && row.skillLevel === null && <span className={styles.unranked}>언랭크</span>}
             </li>
           ))}
         </ul>

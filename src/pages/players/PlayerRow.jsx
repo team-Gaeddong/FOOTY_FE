@@ -63,7 +63,7 @@ export function PlayerRow({
         <div className={styles.score}>
           {unrated && (
             <span className={styles.unratedBadge}>
-              <Badge tone="red">미입력</Badge>
+              <Badge tone="gray">언랭크</Badge>
             </span>
           )}
           <div className={styles.scoreButtons} role="group" aria-label={`${player.name} 실력`}>

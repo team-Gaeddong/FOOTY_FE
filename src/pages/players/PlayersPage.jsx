@@ -327,7 +327,7 @@ export function PlayersPage() {
                 {savedMessage}
               </p>
             )}
-            {mode === 'edit' && unrated === 0 && !unsaved && !locked && players.length > 0 && (
+            {mode === 'edit' && players.length >= 2 && !unsaved && !locked && (
               <Button
                 as={Link}
                 to={`/games/${gameId}/lineup`}
@@ -366,7 +366,7 @@ export function PlayersPage() {
         <p className={styles.lead}>
           {mode === 'scores'
             ? '실력은 1~10으로 매길 수 있어요. 모집이 끝난 경기라 포지션은 바꿀 수 없어요.'
-            : '실력은 1~10으로 매기고, 포지션은 모집 중일 때만 바꿀 수 있어요.'}
+            : '실력은 1~10으로 매기고(선택), 입력하지 않으면 언랭크로 팀을 짜요. 포지션은 모집 중일 때만 바꿀 수 있어요.'}
         </p>
       </header>
       {content}
