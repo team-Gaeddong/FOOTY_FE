@@ -243,7 +243,8 @@ test('실력을 모르는 선수가 있으면 BE 합계로 대신하고, 그것�
 
 test('팀 짜기·확정·불러오기 실패 안내는 code로 고르고 BE message를 쓰지 않는다', () => {
   assert.match(actionErrorMessage({ status: 0 }, 'create'), /서버에 연결할 수 없습니다/)
-  assert.match(actionErrorMessage({ status: 409, code: 'LINEUP_409_2' }, 'create'), /실력 점수가 없는 선수/)
+  // LINEUP_409_2(실력 미입력 거부)는 BE D-43에서 없어졌다. 혹시 와도 BE 문구 대신 일반 안내를 쓴다
+  assert.match(actionErrorMessage({ status: 409, code: 'LINEUP_409_2' }, 'create'), /팀을 짜지 못했습니다/)
   assert.match(actionErrorMessage({ status: 409, code: 'LINEUP_409_3' }, 'create'), /2명 이상/)
   assert.match(actionErrorMessage({ status: 403, code: 'GAME_403_1' }, 'confirm'), /팀을 확정할 수 있어요/)
   assert.match(actionErrorMessage({ status: 403, code: 'GAME_403_1' }, 'create'), /팀을 짤 수 있어요/)
@@ -252,11 +253,10 @@ test('팀 짜기·확정·불러오기 실패 안내는 code로 고르고 BE mes
   assert.match(actionErrorMessage(new Error('boom'), 'confirm'), /확정하지 못했습니다/)
 })
 
-test('선수가 2명 미만이거나 실력이 비었으면 팀 짜기를 막는다', () => {
-  assert.equal(createBlocker({ playerCount: 1, unrated: 0 }), 'few')
-  assert.equal(createBlocker({ playerCount: 10, unrated: 3 }), 'unrated')
-  assert.equal(createBlocker({ playerCount: 10, unrated: 0 }), null)
-  assert.equal(createBlocker({ playerCount: 10, unrated: null }), null)
+test('선수가 2명 미만일 때만 팀 짜기를 막고, 실력이 비어 있어도 막지 않는다', () => {
+  assert.equal(createBlocker({ playerCount: 1 }), 'few')
+  assert.equal(createBlocker({ playerCount: 2 }), null)
+  assert.equal(createBlocker({ playerCount: 10, unrated: 3 }), null)
 })
 
 test('확정 취소 실패 안내는 code로 고른다', () => {

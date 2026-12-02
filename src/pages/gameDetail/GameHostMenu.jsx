@@ -26,7 +26,6 @@ export function GameHostMenu({ game, unrated, className = '' }) {
   const task = nextTask(info)
   const summaryState = { game: toSummary(game) }
   const actionTarget = {
-    skill: { to: `/games/${game.id}/players` },
     lineup: { to: `/games/${game.id}/lineup`, state: summaryState },
     viewLineup: { to: `/games/${game.id}/lineup` },
     rematch: { to: `/games/${game.id}/rematch`, state: { sourceGame: toSummary(game) } },
@@ -65,7 +64,7 @@ export function GameHostMenu({ game, unrated, className = '' }) {
           )}
           {locked && (
             <p id="lineup-lock-hint" className={styles.lockHint}>
-              실력을 모두 입력하면 열려요.
+              참가한 선수가 2명 이상이면 열려요.
             </p>
           )}
         </div>

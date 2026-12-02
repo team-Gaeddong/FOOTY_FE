@@ -67,6 +67,13 @@
   overflow-wrap: anywhere;
 }
 
+.unranked {
+  color: var(--text-faint);
+  font-size: var(--text-12);
+  line-height: var(--leading-12);
+  font-weight: 500;
+}
+
 .skill {
   min-width: 20px;
   color: var(--text-body);
