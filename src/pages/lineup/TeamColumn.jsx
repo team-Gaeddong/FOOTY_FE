@@ -8,10 +8,12 @@ import styles from './TeamColumn.module.css'
 
 // 팀 하나(시안 Lineup): 선발·후보 수, 선수 줄(포지션·이름·실력·다른 팀으로 옮기기), 전술 배치도 열기.
 // team.members의 movedFrom은 이 선수가 다른 팀에서 옮겨 왔다는 뜻이다. editable이 아니면 옮기기 버튼이 없다.
+// showUnranked(파티장)이면 실력이 없는 선수에 "언랭크"를 보여 준다. 실력은 파티장에게만 내려와서 다른 회원은 알 수 없다.
 export function TeamColumn({
   team,
   otherTeams,
   editable,
+  showUnranked = false,
   moveDisabled,
   onMove,
   myGamePlayerId,
@@ -45,6 +47,7 @@ export function TeamColumn({
                 {member.isSubstitute && <Badge tone="gray">후보</Badge>}
               </div>
               {typeof member.skillLevel === 'number' && <span className={styles.skill}>{member.skillLevel}</span>}
+              {showUnranked && typeof member.skillLevel !== 'number' && <span className={styles.unranked}>언랭크</span>}
               {editable &&
                 otherTeams.map((other) => (
                   <button

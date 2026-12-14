@@ -45,8 +45,8 @@ export function GamePlayersCard({ game, loaded, memberId, onRetry, className = '
           <div className={styles.cardMeta}>
             <span className={styles.cardCount}>{`${players.length}명`}</span>
             {game.isHost && players.length > 0 && (
-              <Badge tone={unrated > 0 ? 'red' : 'green'}>
-                {unrated > 0 ? `실력 미입력 ${unrated}명` : '실력 모두 입력'}
+              <Badge tone={unrated > 0 ? 'gray' : 'green'}>
+                {unrated > 0 ? `언랭크 ${unrated}명` : '실력 모두 입력'}
               </Badge>
             )}
           </div>
@@ -103,7 +103,7 @@ export function GamePlayersCard({ game, loaded, memberId, onRetry, className = '
                 </div>
                 {game.isHost &&
                   (player.skillLevel === null ? (
-                    <Badge tone="red">미입력</Badge>
+                    <Badge tone="gray">언랭크</Badge>
                   ) : (
                     <span className={styles.skill}>
                       <span className={styles.skillLabel}>실력</span>

@@ -221,7 +221,8 @@ function AfterCards({ game }) {
   )
 }
 
-// 선수 평점 카드(파티장, 시안 DetailAfter). 입력 현황은 GET /games/{id}/players/ratings(BE D-41, 파티장만)로 센다.
+// 선수 평가 카드(파티장, 시안 DetailAfter). 실력(필수)과 평점(선택)을 함께 준다(BE D-41·D-43).
+// 입력 현황은 GET /games/{id}/players/ratings(파티장만)로 센다. 평점을 준 선수 수를 보여 준다.
 function RatingCard({ gameId, retryCount, onRetry }) {
   const ratings = useLoaded(listPlayerRatings, gameId, retryCount)
   const players = ratings.status === 'ok' ? ratings.data.players : null
@@ -231,13 +232,13 @@ function RatingCard({ gameId, retryCount, onRetry }) {
   return (
     <Card
       icon={<PencilIcon size={20} />}
-      title="선수 평점"
+      title="선수 평가"
       badge={{ tone: 'deep', label: '파티장' }}
-      description="선수별 경기 평점을 1.0~10.0으로 매겨요. 평점은 파티장에게만 보이고, 평균이 각자의 프로필에 반영돼요."
+      description="선수별 실력(1~10)을 매기고, 원하면 평점(1.0~10.0)도 남겨요. 실력은 다음 경기 팀 짜기에, 평점 평균은 각자의 프로필에 쓰여요."
     >
       <div className={styles.progress}>
         <div className={styles.progressHead}>
-          <span className={styles.progressLabel}>입력 현황</span>
+          <span className={styles.progressLabel}>평점 입력 (선택)</span>
           <span className={styles.progressValue}>
             {ratings.status === 'loading' ? '불러오는 중…' : players ? `${rated} / ${total}명` : '-'}
           </span>
@@ -258,7 +259,7 @@ function RatingCard({ gameId, retryCount, onRetry }) {
       )}
       <div className={styles.actions}>
         <Button as={Link} to={`/games/${gameId}/ratings`} fit="auto">
-          평점 주기
+          평가하기
         </Button>
       </div>
     </Card>

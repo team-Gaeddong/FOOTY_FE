@@ -104,49 +104,53 @@ test('정원 안내는 남은 자리, 가득 찬 경우, 초과(후보)를 구�
 
 const states = (steps) => steps.map((step) => step.state)
 
-test('진행 단계: 선수가 2명 미만이면 1단계, 실력이 비었으면 2단계, 모두 입력했으면 3단계다', () => {
+test('진행 단계: 선수가 2명 미만이면 1단계, 2명 이상이면 실력이 비어 있어도 3단계(팀 짜기)다', () => {
   assert.deepEqual(states(progressSteps({ status: 'RECRUITING', playerCount: 1, unrated: 1 })), ['current', 'todo', 'todo', 'todo', 'todo'])
-  assert.deepEqual(states(progressSteps({ status: 'RECRUITING', playerCount: 24, unrated: 3 })), ['done', 'current', 'todo', 'todo', 'todo'])
+  // 실력 입력은 선택이라(BE D-43) 언랭크가 있어도 막지 않는다
+  assert.deepEqual(states(progressSteps({ status: 'RECRUITING', playerCount: 24, unrated: 3 })), ['done', 'done', 'current', 'todo', 'todo'])
   assert.deepEqual(states(progressSteps({ status: 'RECRUITING', playerCount: 24, unrated: 0 })), ['done', 'done', 'current', 'todo', 'todo'])
 })
 
-test('진행 단계: 실력 목록을 못 받았으면 2단계로 두고, 팀 확정은 5단계, 경기 종료는 전부 끝이다', () => {
-  assert.equal(progressSteps({ status: 'RECRUITING', playerCount: 10, unrated: null })[1].state, 'current')
+test('진행 단계: 실력 목록을 못 받아도 팀 짜기로 넘어가고, 팀 확정은 5단계, 경기 종료는 전부 끝이다', () => {
+  assert.equal(progressSteps({ status: 'RECRUITING', playerCount: 10, unrated: null })[2].state, 'current')
   assert.deepEqual(states(progressSteps({ status: 'CONFIRMED', playerCount: 10, unrated: 0 })), ['done', 'done', 'done', 'done', 'current'])
   assert.deepEqual(states(progressSteps({ status: 'FINISHED', playerCount: 10, unrated: 0 })), ['done', 'done', 'done', 'done', 'done'])
 })
 
-test('진행 단계의 설명은 참가 인원과 실력 입력 수를 보여 준다', () => {
+test('진행 단계의 설명은 참가 인원과 언랭크 수를 보여 준다', () => {
   const steps = progressSteps({ status: 'RECRUITING', playerCount: 24, unrated: 3 })
   assert.equal(steps[0].caption, '24명 참가')
-  assert.equal(steps[1].caption, '21 / 24명')
+  assert.equal(steps[1].caption, '언랭크 3명')
   assert.equal(steps[2].caption, '임시 팀 · 조정 가능')
   assert.equal(steps[3].caption, '참가 마감 · 취소 가능')
   assert.equal(steps[4].caption, '평가·MVP 열림')
   assert.equal(progressSteps({ status: 'RECRUITING', playerCount: 24, unrated: 0 })[1].caption, '모두 입력')
+  assert.equal(progressSteps({ status: 'RECRUITING', playerCount: 24, unrated: null })[1].caption, '선택 입력')
+  assert.equal(progressSteps({ status: 'RECRUITING', playerCount: 1, unrated: 1 })[1].caption, '선택 입력')
   assert.deepEqual(steps.map((step) => step.label), ['선수 모집', '실력 입력', '팀 짜기', '확정', '경기 종료'])
 })
 
 test('다음 할 일은 단계에 맞는 안내와 버튼 키를 준다', () => {
+  // 실력이 없는 선수가 있어도 팀 짜기가 다음 할 일이다(언랭크로 짜인다, BE D-43)
   assert.deepEqual(
     nextTask({ status: 'RECRUITING', playerCount: 24, unrated: 3 }),
     {
-      key: 'skill',
-      title: '실력 매기기',
-      text: '3명의 실력이 아직 없어요. 모두 입력해야 팀을 짤 수 있어요.',
-      action: 'skill',
-      label: '실력 매기기',
+      key: 'lineup',
+      title: '팀 짜기',
+      text: '실력이 없는 선수 3명은 언랭크로 짜여요. 선수 관리에서 실력을 입력하면 더 고르게 나눠요.',
+      action: 'lineup',
+      label: '팀 짜기',
     },
   )
   assert.equal(nextTask({ status: 'RECRUITING', playerCount: 24, unrated: 0 }).action, 'lineup')
   assert.equal(nextTask({ status: 'RECRUITING', playerCount: 1, unrated: 1 }).action, null)
-  assert.equal(nextTask({ status: 'RECRUITING', playerCount: 10, unrated: null }).action, 'skill')
+  assert.equal(nextTask({ status: 'RECRUITING', playerCount: 10, unrated: null }).action, 'lineup')
   assert.equal(nextTask({ status: 'CONFIRMED', playerCount: 10, unrated: 0 }).action, 'viewLineup')
   assert.equal(nextTask({ status: 'FINISHED', playerCount: 10, unrated: 0 }).action, 'rematch')
 })
 
-test('팀 짜기 버튼은 모집 중이고 실력이 비었거나 선수가 모자랄 때만 잠근다', () => {
-  assert.equal(lineupLocked({ status: 'RECRUITING', playerCount: 24, unrated: 3 }), true)
+test('팀 짜기 버튼은 모집 중이고 선수가 모자랄 때만 잠근다(실력이 비어 있어도 연다)', () => {
+  assert.equal(lineupLocked({ status: 'RECRUITING', playerCount: 24, unrated: 3 }), false)
   assert.equal(lineupLocked({ status: 'RECRUITING', playerCount: 1, unrated: 0 }), true)
   assert.equal(lineupLocked({ status: 'RECRUITING', playerCount: 24, unrated: 0 }), false)
   assert.equal(lineupLocked({ status: 'RECRUITING', playerCount: 24, unrated: null }), false)

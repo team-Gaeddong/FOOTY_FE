@@ -138,7 +138,8 @@ export function capacityNote(playerCount, maxPlayers) {
 // 시안 DetailHost(2026-11-27): 4단계 이름은 "확정"이다. 경기 상태 배지의 "팀 확정"(CONFIRMED)과는 따로다.
 const STEP_LABELS = ['선수 모집', '실력 입력', '팀 짜기', '확정', '경기 종료']
 
-// 파티장 개요의 진행 단계 5개. unrated는 실력을 아직 안 매긴 선수 수이고 목록을 못 받았으면 null이다.
+// 파티장 개요의 진행 단계 5개. unrated는 실력이 없는(언랭크) 선수 수이고 목록을 못 받았으면 null이다.
+// 실력 입력은 선택이라(BE D-43) 선수가 2명 이상이면 바로 팀 짜기(3단계)로 넘어갈 수 있다.
 // 상태(status)로 알 수 있는 만큼만 구분한다: 모집 중은 1~3단계, 팀 확정은 4단계까지 끝난 5단계, 경기 종료는 전부 끝.
 // (저장했지만 확정 전인 라인업은 status로 알 수 없어 3단계에 둔다.)
 // 반환: [{ index, label, caption, state: 'done' | 'current' | 'todo' }]
@@ -147,13 +148,14 @@ export function progressSteps({ status, playerCount, unrated }) {
   if (status === 'FINISHED') current = 6
   else if (status === 'CONFIRMED') current = 5
   else if (playerCount < 2) current = 1
-  else if (unrated === null || unrated > 0) current = 2
   else current = 3
 
-  const rated = unrated === null ? null : Math.max(playerCount - unrated, 0)
+  // 실력은 선택이다. 없는 선수는 언랭크로 팀 짜기에 들어가고, 경기 후 평가에서 실력이 쌓인다.
+  let skillCaption = '선택 입력'
+  if (unrated !== null && playerCount >= 2) skillCaption = unrated > 0 ? `언랭크 ${unrated}명` : '모두 입력'
   const captions = [
     `${playerCount}명 참가`,
-    current > 2 ? '모두 입력' : rated === null ? '선수 실력 입력' : `${rated} / ${playerCount}명`,
+    skillCaption,
     // 아직 안 온 단계의 설명은 시안 그대로다(확정 취소는 BE D-40).
     current > 3 ? '팀 짜기 완료' : '임시 팀 · 조정 가능',
     current > 4 ? '확정 완료' : '참가 마감 · 취소 가능',
@@ -172,8 +174,8 @@ export function progressSteps({ status, playerCount, unrated }) {
 }
 
 // 파티장 메뉴 맨 위의 "다음 할 일". action은 화면이 어떤 버튼을 그릴지 정하는 키다
-// ('skill' 실력 매기기, 'lineup' 팀 짜기, 'viewLineup' 저장된 팀 보기, 'rematch' 재경기, null 버튼 없음).
-// "팀 짜기"는 실력을 모두 입력한 경우에만 다음 할 일이 되고, 그 전에는 따로 잠긴 버튼으로 보여 준다(lineupLocked).
+// ('lineup' 팀 짜기, 'viewLineup' 저장된 팀 보기, 'rematch' 재경기, null 버튼 없음).
+// 실력 입력은 선택이라(BE D-43) 선수가 2명 이상이면 팀 짜기가 다음 할 일이다. 실력이 없는 선수는 언랭크로 짜인다.
 export function nextTask({ status, playerCount, unrated }) {
   if (status === 'FINISHED') {
     return {
@@ -202,30 +204,17 @@ export function nextTask({ status, playerCount, unrated }) {
       label: null,
     }
   }
-  if (unrated === 0) {
-    return {
-      key: 'lineup',
-      title: '팀 짜기',
-      text: '실력을 모두 입력했어요. 이제 팀을 나눠 볼 수 있어요.',
-      action: 'lineup',
-      label: '팀 짜기',
-    }
+  let text = '이제 팀을 나눠 볼 수 있어요. 선수 관리에서 실력을 입력하면 더 고르게 나눠요.'
+  if (unrated === 0) text = '실력을 모두 입력했어요. 이제 팀을 나눠 볼 수 있어요.'
+  else if (unrated !== null && unrated > 0) {
+    text = `실력이 없는 선수 ${unrated}명은 언랭크로 짜여요. 선수 관리에서 실력을 입력하면 더 고르게 나눠요.`
   }
-  return {
-    key: 'skill',
-    title: '실력 매기기',
-    text:
-      unrated === null
-        ? '선수들의 실력을 입력하면 팀을 짤 수 있어요.'
-        : `${unrated}명의 실력이 아직 없어요. 모두 입력해야 팀을 짤 수 있어요.`,
-    action: 'skill',
-    label: '실력 매기기',
-  }
+  return { key: 'lineup', title: '팀 짜기', text, action: 'lineup', label: '팀 짜기' }
 }
 
-// 모집 중 경기에서 "팀 짜기" 버튼을 잠가 둘지(실력을 모두 입력하기 전). 목록을 못 받았으면 열어 두고 BE 응답으로 판단한다.
-export function lineupLocked({ status, playerCount, unrated }) {
-  return status === 'RECRUITING' && (playerCount < 2 || (unrated !== null && unrated > 0))
+// 모집 중 경기에서 "팀 짜기" 버튼을 잠가 둘지. 선수가 2명 미만일 때만 잠근다. 실력 입력은 선택이다(BE D-43).
+export function lineupLocked({ status, playerCount }) {
+  return status === 'RECRUITING' && playerCount < 2
 }
 
 // 공지·투표 탭은 파티장과 참가자만 연다(BE 403). 그 밖에는 탭에 자물쇠를 보여 준다.

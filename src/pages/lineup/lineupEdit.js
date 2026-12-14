@@ -176,7 +176,6 @@ export function actionErrorMessage(error, action) {
   if (code === 'GAME_404_1') return '경기가 없거나 삭제됐어요. 목록에서 다시 확인해 주세요.'
   if (code === 'GAME_409_1') return '모집 중인 경기에서만 할 수 있어요.'
   if (code === 'LINEUP_409_1') return '이미 팀을 짠 경기예요. 화면을 새로 열어 주세요.'
-  if (code === 'LINEUP_409_2') return '실력 점수가 없는 선수가 있어요. 모든 선수의 실력을 매긴 뒤 다시 시도해 주세요.'
   if (code === 'LINEUP_409_3') return '팀을 짜려면 참가 선수가 2명 이상이어야 해요.'
   if (code === 'LINEUP_404_2') return '팀 구성을 찾을 수 없어요. 화면을 새로 열어 다시 확인해 주세요.'
   if (code === 'MEMBER_403_1') return '온보딩을 마친 뒤 할 수 있어요.'
@@ -184,10 +183,8 @@ export function actionErrorMessage(error, action) {
   return `${fallback} 잠시 후 다시 시도해 주세요.`
 }
 
-// 팀을 짜기 전에 막아야 하는지. 선수가 2명 미만이거나 실력을 안 매긴 선수가 있으면 BE가 409로 거절한다(LINEUP_409_3·409_2).
-// unrated는 실력을 안 매긴 선수 수(모르면 null)이고, 모르면 막지 않고 BE 응답에 맡긴다.
-export function createBlocker({ playerCount, unrated }) {
-  if (playerCount < 2) return 'few'
-  if (unrated !== null && unrated > 0) return 'unrated'
-  return null
+// 팀을 짜기 전에 막아야 하는지. 선수가 2명 미만이면 BE가 409로 거절한다(LINEUP_409_3).
+// 실력이 없는 선수는 막지 않는다. 언랭크로 짜고 실력 합계에서 뺀다(BE D-43, 예전의 LINEUP_409_2는 없어졌다).
+export function createBlocker({ playerCount }) {
+  return playerCount < 2 ? 'few' : null
 }
