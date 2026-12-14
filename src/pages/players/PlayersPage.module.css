@@ -166,6 +166,12 @@
   font-weight: 500;
 }
 
+.hint {
+  color: var(--text-faint);
+  font-size: var(--text-12);
+  line-height: var(--leading-12);
+}
+
 .list {
   display: flex;
   flex-direction: column;

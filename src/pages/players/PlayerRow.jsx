@@ -4,6 +4,7 @@ import { Button } from '../../components/Button.jsx'
 import { MinusIcon, PencilIcon, PlusIcon } from '../../components/Icons.jsx'
 import { PositionChips } from '../../components/PositionChips.jsx'
 import { PositionPicker } from '../../components/PositionPicker.jsx'
+import { playerRatingView } from '../gameDetail/gameDetail.js'
 import { SKILL_OPTIONS } from './skillLevels.js'
 import { SKILL_START, stepSkill } from './playersView.js'
 import styles from './PlayerRow.module.css'
@@ -25,6 +26,8 @@ export function PlayerRow({
   onPositionsCancel,
 }) {
   const unrated = skill === null
+  // 회원 평점(경기 후 평점의 평균)은 실력을 매길 때 참고하는 값이다. 이 화면은 파티장만 열 수 있어 항상 보여 준다.
+  const rating = playerRatingView(player, true)
 
   return (
     <li className={styles.item} data-changed={changed}>
@@ -37,6 +40,14 @@ export function PlayerRow({
               {isMe && <Badge tone="brand">나</Badge>}
               {player.memberId === null && <Badge tone="gray">비회원</Badge>}
               {player.isSubstitute && <Badge tone="gray">후보</Badge>}
+              {rating &&
+                (rating.value === null ? (
+                  <span className={styles.ratingEmpty}>평점 없음</span>
+                ) : (
+                  <span className={styles.rating}>
+                    평점 <strong>{rating.value}</strong>
+                  </span>
+                ))}
             </div>
             <div className={styles.positionLine}>
               {player.positions.length > 0 ? (
